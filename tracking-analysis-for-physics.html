@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<!--
+  Physics Exam Lab - Tracking Analysis Software
+  Copyright (c) 2025 一般社団法人 国際物理オリンピック2023記念協会
+  Licensed under the Creative Commons BY-NC 4.0 International License.
+  See https://creativecommons.org/licenses/by-nc/4.0/
+  Author: ODA Tomohiro
+  -->
+<html lang="ja">
+<head>
+  <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-97868CE3Z6"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-97868CE3Z6');
+</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tracking Analysis for Physics</title>
+  <style>
+/* ===== 共通スタイル ===== */
+body {
+  font-family: sans-serif;
+  margin: 0;
+  background: #f4f4f4;
+}
+header {
+  background: #003366;
+  color: white;
+  padding: 5px 10px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  min-height: 30px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1000;
+}
+header h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  flex: 1;
+}
+header .header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logo {
+  height: 50px;
+  margin-right: 10px;
+}
+
+/* レイアウト切り替えボタン */
+#layout-toggle-btn {
+  padding: 4px 8px;
+  font-size: 12px;
+  background: rgba(255,255,255,0.2);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+  margin-right: 10px;
+}
+#layout-toggle-btn:hover {
+  background: rgba(255,255,255,0.3);
+}
+
+html, body {
+  touch-action: none;
+}
+
+/* 原点設定・スケール設定ボタンの特別スタイル */
+[id^="set-origin-"], [id^="set-scale-"] {
+  position: relative;
+  font-weight: 600;
+}
+
+[id^="set-origin-"].active, [id^="set-scale-"].active {
+  background: #28a745 !important;
+  color: white !important;
+  border: 2px solid #1e7e34 !important;
+  box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.3);
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.3); }
+  50% { box-shadow: 0 0 0 6px rgba(40, 167, 69, 0.1); }
+  100% { box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.3); }
+}
+
+/* ===== トップメニューレイアウト (layout-top) ===== */
+body.layout-top {
+  display: block;
+  height: auto;
+  overflow: auto;
+}
+body.layout-top .top-menu-section {
+  display: block !important;
+}
+body.layout-top .side-menu-section {
+  display: none !important;
+}
+body.layout-top .side-menu-section.main-container {
+  display: none !important;
+}
+
+body.layout-top .controls, body.layout-top .frame-controls {
+  margin: 10px;
+  text-align: center;
+}
+
+body.layout-top .frame-info {
+  margin: 10px;
+  text-align: center;
+  font-size: 14px;
+  color: #333;
+}
+
+body.layout-top button {
+  margin: 5px;
+  padding: 8px 12px;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+body.layout-top button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+body.layout-top button:active {
+  transform: translateY(0);
+}
+
+body.layout-top button[id^="undo-"] {
+  background: #fff3cd;
+  border-color: #ffc107;
+  color: #856404;
+}
+body.layout-top button[id^="undo-"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+body.layout-top .video-container {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  margin: auto;
+  max-height: 80vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+body.layout-top video, body.layout-top canvas {
+  max-width: 100%;
+  max-height: 80vh;
+  width: auto;
+  height: auto;
+}
+
+body.layout-top canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+body.layout-top #video-top {
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+  transform: none !important;
+}
+
+body.layout-top #canvas-top {
+  z-index: 2;
+  pointer-events: auto;
+}
+
+body.layout-top .instructions {
+  margin: 20px 10px;
+  font-size: 14px;
+  background-color: #f9f9f9;
+  border: 1px solid #ccc;
+  padding: 10px;
+}
+
+/* ===== サイドメニューレイアウト (layout-side) ===== */
+body.layout-side {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+body.layout-side .top-menu-section {
+  display: none;
+}
+body.layout-side .side-menu-section {
+  display: flex;
+}
+body.layout-side .main-container {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+body.layout-side .sidebar {
+  width: 280px;
+  background: #fff;
+  border-right: 1px solid #ddd;
+  padding: 15px;
+  overflow-y: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - 40px);
+}
+
+body.layout-side .video-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f9f9f9;
+}
+
+body.layout-side .video-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+
+body.layout-side video, body.layout-side canvas {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+}
+
+body.layout-side canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+body.layout-side #video {
+  z-index: 1;
+  pointer-events: none;
+  display: block;
+  transform: none !important;
+}
+
+body.layout-side #canvas {
+  z-index: 2;
+  pointer-events: auto;
+}
+
+body.layout-side .controls, body.layout-side .frame-controls {
+  margin: 0;
+  text-align: left;
+}
+
+body.layout-side .controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.layout-side .frame-info {
+  font-size: 13px;
+  color: #333;
+}
+
+body.layout-side .frame-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+  gap: 3px;
+}
+
+body.layout-side .frame-controls button {
+  padding: 4px 4px;
+  font-size: 10px;
+  text-align: center;
+  min-height: 26px;
+  margin: 0;
+}
+
+body.layout-side .frame-controls input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 6px 0;
+}
+
+body.layout-side #custom-back { order: 1; }
+body.layout-side #back10 { order: 2; }
+body.layout-side #back8 { order: 3; }
+body.layout-side #back5 { order: 4; }
+body.layout-side #back1 { order: 5; }
+body.layout-side #frame-slider { order: 6; grid-column: 1 / -1; }
+body.layout-side #forward1 { order: 7; }
+body.layout-side #forward5 { order: 8; }
+body.layout-side #forward8 { order: 9; }
+body.layout-side #forward10 { order: 10; }
+body.layout-side #custom-forward { order: 11; }
+
+body.layout-side .file-selection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body.layout-side .file-selection label {
+  display: inline-block;
+  padding: 8px 12px;
+  background: #007bff;
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  text-align: center;
+  transition: background 0.2s;
+}
+
+body.layout-side .file-selection label:hover {
+  background: #0056b3;
+}
+
+body.layout-side #file-info-display {
+  font-size: 0.9em;
+  color: #666;
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+body.layout-side .control-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+body.layout-side .control-row label {
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+body.layout-side .control-row input {
+  padding: 6px 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+body.layout-side .instructions {
+  font-size: 12px;
+  background-color: #f9f9f9;
+  border: 1px solid #ccc;
+  padding: 8px;
+  border-radius: 4px;
+  line-height: 1.4;
+  margin: 12px 10px;
+}
+
+body.layout-side button {
+  margin: 0;
+  padding: 8px 12px;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+body.layout-side button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  background: #e9ecef;
+}
+
+body.layout-side button:active {
+  transform: translateY(0);
+}
+
+body.layout-side button[id^="undo-"] {
+  background: #fff3cd;
+  border-color: #ffc107;
+  color: #856404;
+}
+body.layout-side button[id^="undo-"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+/* レスポンシブ対応 */
+@media (max-width: 768px) {
+  body.layout-side .main-container {
+    flex-direction: column;
+  }
+  
+  body.layout-side .sidebar {
+    width: 100%;
+    max-height: 40vh;
+    border-right: none;
+    border-bottom: 1px solid #ddd;
+  }
+  
+  body.layout-side .video-area {
+    height: 60vh;
+  }
+}
+
+@media (max-width: 480px) {
+  body.layout-side .sidebar {
+    padding: 10px;
+    gap: 10px;
+  }
+  
+  body.layout-side .control-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  body.layout-side .control-row input {
+    width: 100%;
+  }
+}
+  </style>
+</head>
+<body class="layout-side">
+  <header>
+    <h1>Tracking Analysis for Physics</h1>
+    <button id="layout-toggle-btn" title="レイアウトを切り替え">メニュー: 左</button>
+  </header>
+  
+  <!-- トップメニューレイアウト -->
+  <main class="top-menu-section">
+    <div style="display: flex; align-items: center; gap: 10px; margin: 10px 0;">
+      <label for="video-upload-top" style="display: inline-block; padding: 8px 12px; background: #007bff; color: white; border-radius: 4px; cursor: pointer; font-size: 14px; white-space: nowrap;">
+        動画ファイルを選択
+      </label>
+      <input type="file" id="video-upload-top" accept="video/*,.mov,.mp4,.avi,.webm,.mkv,video/quicktime,video/mp4" style="display: none;" />
+      <div id="file-info-display-top" style="font-size: 0.9em; color: #666; flex: 1; min-width: 0;"></div>
+    </div>
+    <div class="controls">
+      <label for="object-select-top">物体番号:</label>
+      <input type="number" id="object-select-top" min="1" value="1" />
+      <button id="set-origin-top">原点を設定</button>
+      <button id="set-scale-top">スケールを設定</button>
+      <button id="export-csv-top">CSV出力</button>
+      <label for="custom-step-top">進むフレーム数 N：</label>
+      <input type="number" id="custom-step-top" min="1" value="8" style="width: 60px;"/>
+    </div>
+
+    <div class="frame-controls">
+      <button id="custom-back-top">←N</button>
+      <button id="back10-top">←10</button>
+      <button id="back8-top">←8</button>
+      <button id="back5-top">←5</button>
+      <button id="back1-top">←1</button>
+      <button id="undo-top" title="直前の記録点を取消 (⌘Z)">↩ 取消</button>
+      <input type="range" id="frame-slider-top" min="0" max="1000" value="0" />
+      <button id="forward1-top">1→</button>
+      <button id="forward5-top">5→</button>
+      <button id="forward8-top">8→</button>
+      <button id="forward10-top">10→</button>
+      <button id="custom-forward-top">N→</button>
+    </div>
+    <div class="frame-info">現在フレーム: <span id="frame-display-top">0</span></div>
+
+    <div class="video-container">
+      <video id="video-top" preload="auto"></video>
+      <canvas id="canvas-top"></canvas>
+    </div>
+    
+    <div class="instructions">
+      <strong>操作説明:</strong><br>
+      ①「ファイルを選択」で動画を読み込み、動画ファイルの fps を確認（必要なら入力）<br>
+      ②「物体番号」の指定により複数物体の追跡が可能<br>
+      ③「原点設定」と「スケール設定」を画面内で行う<br>
+      ④トラッキングを行い、CSVとして出力<br>
+      　→ トラッキングして1フレーム進む：Shift＋クリック<br>
+      　→ トラッキングして指定した値のフレーム進む：Ctrl（またはCmd）＋クリック<br>
+      　→ 直前の記録点を取り消す：「↩ 取消」ボタン、または Ctrl（またはCmd）＋Z<br>
+      <br>
+      <hr style="margin: 10px 0; border: none; border-top: 1px solid #ddd;">
+      右上の「メニュー: 上」または「メニュー: 左」ボタンで、メニューの位置を切り替えられます。
+    </div>
+    
+    <button id="fps-quick-btn-top" style="margin: 10px;">FPS設定</button>
+  </main>
+
+  <!-- サイドメニューレイアウト -->
+  <main class="side-menu-section main-container">
+    <div class="sidebar">
+      <div class="file-selection">
+        <label for="video-upload-side">
+          動画ファイルを選択
+        </label>
+        <input type="file" id="video-upload-side" accept="video/*,.mov,.mp4,.avi,.webm,.mkv,video/quicktime,video/mp4" style="display: none;" />
+        <div id="file-info-display-side"></div>
+      </div>
+
+      <div class="controls">
+        <div class="control-row">
+          <label for="object-select-side">物体番号:</label>
+          <input type="number" id="object-select-side" min="1" value="1" />
+        </div>
+        
+        <button id="set-origin-side">原点を設定</button>
+        <button id="set-scale-side">スケールを設定</button>
+        <button id="export-csv-side">CSV出力</button>
+        
+        <div class="control-row">
+          <label for="custom-step-side">進むフレーム数 N：</label>
+          <input type="number" id="custom-step-side" min="1" value="8" />
+        </div>
+      </div>
+
+      <div class="frame-controls">
+        <button id="custom-back-side">←N</button>
+        <button id="back10-side">←10</button>
+        <button id="back8-side">←8</button>
+        <button id="back5-side">←5</button>
+        <button id="back1-side">←1</button>
+        <button id="undo-side" title="直前の記録点を取消 (⌘Z)">↩ 取消</button>
+        <input type="range" id="frame-slider-side" min="0" max="1000" value="0" />
+        <button id="forward1-side">1→</button>
+        <button id="forward5-side">5→</button>
+        <button id="forward8-side">8→</button>
+        <button id="forward10-side">10→</button>
+        <button id="custom-forward-side">N→</button>
+      </div>
+      <div class="frame-info">現在フレーム: <span id="frame-display-side">0</span></div>
+      
+      <div class="instructions">
+        <strong>操作説明:</strong><br>
+        ①「ファイルを選択」で動画を読み込み、動画ファイルの fps を確認（必要なら入力）<br>
+        ②「物体番号」の指定により複数物体の追跡が可能<br>
+        ③「原点設定」と「スケール設定」を画面内で行う<br>
+        ④トラッキングを行い、CSVとして出力<br>
+        　→ トラッキングして1フレーム進む：Shift＋クリック<br>
+        　→ トラッキングして指定した値のフレーム進む：Ctrl（またはCmd）＋クリック<br>
+        　→ 直前の記録点を取り消す：「↩ 取消」ボタン、または Ctrl（またはCmd）＋Z<br>
+        <br>
+        <hr style="margin: 10px 0; border: none; border-top: 1px solid #ddd;">
+        右上の「メニュー: 上」または「メニュー: 左」ボタンで、メニューの位置を切り替えられます。
+      </div>
+      
+      <button id="fps-quick-btn-side">FPS設定</button>
+    </div>
+
+    <div class="video-area">
+      <div class="video-container">
+        <video id="video-side" preload="auto"></video>
+        <canvas id="canvas-side"></canvas>
+      </div>
+    </div>
+  </main>
+  <script>
+let videoFps = 30;          // 撮影fps（ユーザー入力・CSV時刻計算用）
+let videoContainerFps = 30; // コンテナfps（シーク用）
+let detectedCaptureFps  = 0; // stts から検出した撮影fps（0=未検出）
+let detectedContainerFps = 0; // tkhd/mdhd+slowdown から検出したコンテナfps（0=未検出）
+let _seekToken = 0;         // 非同期シークの競合防止トークン
+let _slowdownPromise = null; // detectSlowdownFromContainer の Promise（競合防止）
+let currentFrame = 0;
+let origin = { x: 0, y: 0 };
+let scale = 1;
+let trackingData = [];
+let scaleStart = null;
+let scaleEnd = null;
+let trackingMode = 'none';
+const colorMap = ['rgba(255,0,0,0.5)', 'rgba(0,0,255,0.5)', 'rgba(0,128,0,0.5)', 'rgba(255,165,0,0.5)', 'rgba(128,0,128,0.5)', 'rgba(0,255,255,0.5)', 'rgba(255,0,255,0.5)'];
+const FORCE_HEVC_WARNING = false;
+let hevcSupportCache = null;
+
+// MOV/MP4 コンテナから動画の実際の fps を検出して返す
+// 戦略:
+//   Phase1: トップレベルを 16byte ずつ読んで mdat を読み飛ばし moov を特定
+//   Phase2: moov を読んで mvhd/tkhd/mdhd/stts を解析
+//   fps の根拠: stts.sample_delta → fps = mdhd.timescale / sample_delta
+//   elst 相当の引き伸ばし: tkhd.duration/mvhd.timescale vs mdhd.duration/mdhd.timescale の比で検出
+// Returns: { captureFps, containerFps }
+//   captureFps:   実際の撮影fps（CSV時刻ラベル用）
+//   containerFps: ブラウザがシークできる fps（通常は同じ、elst スローモーションでは異なる）
+//   未検出なら { captureFps: 0, containerFps: 0 }
+async function detectSlowdownFromContainer(file) {
+  try {
+    // ---- Phase 1: moov の位置を特定 ----
+    let moovStart = -1, moovSize = 0, pos = 0;
+    for (let i = 0; i < 64 && pos < file.size; i++) {
+      const hBuf = await file.slice(pos, Math.min(pos + 16, file.size)).arrayBuffer();
+      if (hBuf.byteLength < 8) break;
+      const hDv = new DataView(hBuf);
+      const hB  = new Uint8Array(hBuf);
+      let sz = hDv.getUint32(0);
+      const ty = String.fromCharCode(hB[4], hB[5], hB[6], hB[7]);
+      if (sz === 0) { sz = file.size - pos; }
+      else if (sz === 1) {
+        if (hBuf.byteLength < 16) break;
+        sz = hDv.getUint32(8) * 0x100000000 + hDv.getUint32(12);
+      }
+      if (sz < 8 || pos + sz > file.size + 8) break;
+      if (ty === 'moov') { moovStart = pos; moovSize = sz; break; }
+      pos += sz;
+    }
+    if (moovStart < 0) return { captureFps: 0, containerFps: 0 };
+
+    // ---- Phase 2: moov をパース ----
+    const buf = await file.slice(moovStart, Math.min(moovStart + moovSize, moovStart + 8 * 1024 * 1024)).arrayBuffer();
+    const b = new Uint8Array(buf);
+    const dv = new DataView(buf);
+    const CONT = new Set(['moov','trak','mdia','minf','stbl','edts','udta','meta','ilst']);
+    const u32 = (p) => (p + 4 <= dv.byteLength) ? dv.getUint32(p) : 0;
+    const u64 = (p) => (p + 8 <= dv.byteLength) ? (dv.getUint32(p) * 0x100000000 + dv.getUint32(p + 4)) : 0;
+    const t4  = (p) => (p + 4 <= b.length) ? String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]) : '';
+
+    let mvhdTs = 0;
+    // tracks: { tkhdDur, mdhdTs, mdhdDur, sttsMinDelta }
+    const tracks = [];
+
+    function parse(s, e, d) {
+      if (d > 8) return;
+      let p = s;
+      while (p + 8 <= e) {
+        let sz = u32(p); const ty = t4(p + 4); let hSz = 8;
+        if (sz === 0) sz = e - p;
+        else if (sz === 1) { if (p + 16 > e) break; sz = u64(p + 8); hSz = 16; }
+        if (sz < hSz || p + sz > e + 8) break;
+        const ds = p + hSz;
+
+        if      (ty === 'mvhd') { mvhdTs = b[ds] === 0 ? u32(ds+12) : u32(ds+20); }
+        else if (ty === 'tkhd') {
+          tracks.push({ tkhdDur: b[ds] === 0 ? u32(ds+20) : u64(ds+28),
+                        mdhdTs: 0, mdhdDur: 0, sttsMinDelta: 0, handlerType: '' });
+        }
+        else if (ty === 'mdhd') {
+          if (tracks.length > 0) {
+            tracks[tracks.length-1].mdhdTs  = b[ds] === 0 ? u32(ds+12) : u32(ds+20);
+            tracks[tracks.length-1].mdhdDur = b[ds] === 0 ? u32(ds+16) : u64(ds+24);
+          }
+        }
+        else if (ty === 'hdlr') {
+          // Full box: version(1)+flags(3)+component_type(4)+handler_type(4)
+          // QuickTime: component_type='mhlr'（メディア）or 'dhlr'（データ参照→'alis'等）
+          // ISO MP4:   component_type=0（pre_defined）
+          // 'dhlr' はデータハンドラなので無視し、メディアハンドラのみ採用
+          const compType = t4(ds + 4);
+          if (compType !== 'dhlr' && tracks.length > 0)
+            tracks[tracks.length-1].handlerType = t4(ds + 8);
+        }
+        else if (ty === 'stts') {
+          // Full box: version(1)+flags(3)+entry_count(4)+[sample_count(4)+sample_delta(4)]...
+          const cnt = u32(ds + 4);
+          let minDelta = Infinity;
+          for (let ei = 0; ei < Math.min(cnt, 128); ei++) {
+            const delta = u32(ds + 8 + ei * 8 + 4);
+            if (delta > 0 && delta < minDelta) minDelta = delta;
+          }
+          if (tracks.length > 0 && minDelta < Infinity)
+            tracks[tracks.length-1].sttsMinDelta = minDelta;
+        }
+
+        if (CONT.has(ty)) parse(ds, p + sz, d + 1);
+        p += sz;
+      }
+    }
+    parse(0, b.length, 0);
+
+    console.log('[detectFps] mvhdTs=', mvhdTs, 'tracks=', JSON.stringify(tracks));
+    if (!mvhdTs) return { captureFps: 0, containerFps: 0 };
+
+    // 映像トラック（handlerType='vide'）のみを対象に fps を計算
+    let bestCaptureFps = 0, bestContainerFps = 0;
+    for (const tr of tracks) {
+      if (tr.handlerType !== 'vide') continue; // 音声・タイムコード等を除外
+      if (!tr.mdhdTs || !tr.sttsMinDelta) continue;
+      const fps = tr.mdhdTs / tr.sttsMinDelta;
+      if (fps < 1 || fps > 999) continue;
+      // elst 相当の引き伸ばし検出: tkhd と mdhd の秒数の比
+      const presentSec = tr.tkhdDur / mvhdTs;
+      const mediaSec   = tr.mdhdDur / tr.mdhdTs;
+      const slowdown   = (mediaSec > 0.01) ? presentSec / mediaSec : 1;
+      const containerFps = fps / slowdown;
+      console.log('[detectFps] track fps=', fps, 'slowdown=', slowdown, '→ containerFps=', containerFps);
+      if (fps > bestCaptureFps) {
+        bestCaptureFps   = fps;
+        bestContainerFps = containerFps;
+      }
+    }
+    console.log('[detectFps] result: captureFps=', bestCaptureFps, 'containerFps=', bestContainerFps);
+    return { captureFps: bestCaptureFps, containerFps: bestContainerFps };
+  } catch (err) {
+    console.error('[detectFps] error:', err);
+    return { captureFps: 0, containerFps: 0 };
+  }
+}
+
+// レイアウト管理
+let currentLayout = 'side';
+let video, canvas, ctx;
+
+// レイアウト切り替え
+let canvasEventListeners = { mousemove: null, contextmenu: null, click: null };
+
+function switchLayout(layout) {
+  if (layout !== 'top' && layout !== 'side') {
+    console.warn('Invalid layout:', layout);
+    return;
+  }
+  
+  const oldLayout = currentLayout;
+  currentLayout = layout;
+  document.body.className = `layout-${layout}`;
+  
+  const btn = document.getElementById('layout-toggle-btn');
+  if (btn) {
+    btn.textContent = layout === 'side' ? 'メニュー: 左' : 'メニュー: 上';
+  }
+  
+  // 古いキャンバスのイベントリスナーを削除
+  if (canvas && canvasEventListeners.mousemove) {
+    canvas.removeEventListener('mousemove', canvasEventListeners.mousemove);
+    canvasEventListeners.mousemove = null;
+  }
+  if (canvas && canvasEventListeners.contextmenu) {
+    canvas.removeEventListener('contextmenu', canvasEventListeners.contextmenu);
+    canvasEventListeners.contextmenu = null;
+  }
+  if (canvas && canvasEventListeners.click) {
+    canvas.removeEventListener('click', canvasEventListeners.click);
+    canvasEventListeners.click = null;
+  }
+  
+  // 動画とキャンバスの参照を更新
+  const oldVideo = video;
+  const newVideo = document.getElementById(`video-${layout}`);
+  const newCanvas = document.getElementById(`canvas-${layout}`);
+  
+  if (!newVideo) {
+    console.error(`Video element not found: video-${layout}`);
+    return;
+  }
+  if (!newCanvas) {
+    console.error(`Canvas element not found: canvas-${layout}`);
+    return;
+  }
+  
+  video = newVideo;
+  canvas = newCanvas;
+  ctx = canvas.getContext('2d');
+  
+  // 動画の状態を同期（レイアウト切り替え時）
+  if (oldVideo && video && oldVideo.src && oldVideo.src !== '') {
+    const videoTop = document.getElementById('video-top');
+    const videoSide = document.getElementById('video-side');
+    
+    // 両方の動画要素に同じsrcが設定されていることを確認
+    if (videoTop && videoSide) {
+      // 現在の動画要素に動画が読み込まれていない場合、もう一方からコピー
+      if (!video.src || video.src === '') {
+        if (oldVideo.src && oldVideo.src !== '') {
+          video.src = oldVideo.src;
+        }
+      }
+      
+      // 現在の状態を同期
+      if (video.src && oldVideo.readyState >= 2 && oldVideo.readyState < 4) {
+        video.currentTime = oldVideo.currentTime;
+        if (oldVideo.paused) {
+          video.pause();
+        } else {
+          video.play().catch(() => {});
+        }
+      }
+    }
+  }
+  
+  // イベントリスナーを再設定
+  setupEventListeners();
+  setupVideoEvents();
+  
+  // レイアウト選択を保存
+  try {
+    localStorage.setItem('tracking_layout', layout);
+  } catch (e) {
+    console.warn('Failed to save layout to localStorage:', e);
+  }
+  
+  // キャンバスサイズを調整
+  if (video && video.readyState >= 2) {
+    adjustCanvasSize();
+  }
+  
+  // フレーム表示を更新
+  updateFrameDisplay();
+}
+
+// レイアウト切り替えボタン（DOMContentLoaded後に設定）
+let layoutToggleBtnInitialized = false;
+function initializeLayoutToggle() {
+  if (layoutToggleBtnInitialized) return;
+  const btn = document.getElementById('layout-toggle-btn');
+  if (btn) {
+    btn.onclick = () => {
+      const newLayout = currentLayout === 'side' ? 'top' : 'side';
+      switchLayout(newLayout);
+    };
+    layoutToggleBtnInitialized = true;
+  }
+}
+
+// 現在のレイアウトに応じた要素IDを取得
+function getElementId(suffix) {
+  return `${suffix}-${currentLayout}`;
+}
+
+function resetTrackingSession() {
+  trackingData = [];
+  origin = { x: 0, y: 0 };
+  scale = 1;
+  scaleStart = null;
+  scaleEnd = null;
+  trackingMode = 'none';
+  if (ctx && canvas) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+  updateButtonStates();
+  updateFrameDisplay();
+}
+
+function setFileInfoDisplay(filename) {
+  const fileInfoDisplay = document.getElementById(`file-info-display-${currentLayout}`);
+  if (!fileInfoDisplay) return;
+  if (filename) {
+    const baseLabel = `選択されたファイル: ${filename}`;
+    fileInfoDisplay.dataset.baseLabel = baseLabel;
+    fileInfoDisplay.textContent = baseLabel;
+  } else {
+    delete fileInfoDisplay.dataset.baseLabel;
+    fileInfoDisplay.textContent = '';
+  }
+}
+
+function appendFpsToFileInfo() {
+  const fileInfoDisplay = document.getElementById(`file-info-display-${currentLayout}`);
+  if (!fileInfoDisplay) return;
+  const baseLabel = fileInfoDisplay.dataset.baseLabel || fileInfoDisplay.textContent.split(' | fps:')[0];
+  if (!baseLabel) return;
+  fileInfoDisplay.dataset.baseLabel = baseLabel;
+  fileInfoDisplay.textContent = `${baseLabel} | fps: ${videoFps}`;
+}
+
+function deviceSupportsHevc() {
+  if (hevcSupportCache !== null) return hevcSupportCache;
+  try {
+    const probe = document.createElement('video');
+    if (!probe || typeof probe.canPlayType !== 'function') {
+      hevcSupportCache = false;
+      return hevcSupportCache;
+    }
+    const hv1 = probe.canPlayType('video/mp4; codecs="hvc1.1.L120.90"');
+    const hev = probe.canPlayType('video/mp4; codecs="hev1.1.L120.90"');
+    hevcSupportCache = !!((hv1 && hv1 !== 'no') || (hev && hev !== 'no'));
+  } catch (e) {
+    console.warn('HEVC capability detection failed:', e);
+    hevcSupportCache = false;
+  }
+  return hevcSupportCache;
+}
+
+async function warnIfHevcUnsupported(file) {
+  try {
+    const forceWarning = FORCE_HEVC_WARNING === true;
+    if (!file || (!forceWarning && deviceSupportsHevc())) return;
+    const headBuffer = await file.slice(0, 2048).arrayBuffer();
+    const bytes = new Uint8Array(headBuffer);
+    let ascii = '';
+    for (let i = 0; i < bytes.length; i++) {
+      ascii += String.fromCharCode(bytes[i]);
+    }
+    const lower = ascii.toLowerCase();
+    if (forceWarning || lower.includes('hvc1') || lower.includes('hev1') || lower.includes('hevc')) {
+      showInfoDialog(
+        '再生コーデックの警告',
+        'この端末はH.265（高効率）形式の動画の再生をサポートしていません。\n\n' +
+        '【解決方法】\n' +
+        '動画を撮影したスマートフォンのカメラ設定で「高効率」から「互換性優先」または「H.264」へ変更し、再撮影・再アップロードをお試しください。'
+      );
+    }
+  } catch (e) {
+    console.warn('HEVC heuristic warning failed:', e);
+  }
+}
+
+function updateFrameDisplay() {
+  const frameDisplay = document.getElementById(`frame-display-${currentLayout}`);
+  if (!frameDisplay) return;
+  frameDisplay.textContent = currentFrame;
+}
+
+// ファイル選択ボタン（一度だけ設定）
+let fileUploadInitialized = false;
+function setupFileUpload() {
+  if (fileUploadInitialized) return;
+  
+  ['top', 'side'].forEach(layout => {
+    const upload = document.getElementById(`video-upload-${layout}`);
+    if (!upload) {
+      console.warn(`Video upload input not found: video-upload-${layout}`);
+      return;
+    }
+    
+    upload.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) {
+        setFileInfoDisplay('');
+        return;
+      }
+      
+      // 両方のinput要素に同じファイルを設定（可能な場合）
+      try {
+        const topInput = document.getElementById('video-upload-top');
+        const sideInput = document.getElementById('video-upload-side');
+        if (topInput && sideInput) {
+          // DataTransfer APIを使用してファイルを同期
+          if (typeof DataTransfer !== 'undefined') {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            if (topInput !== upload) {
+              topInput.files = dataTransfer.files;
+            }
+            if (sideInput !== upload) {
+              sideInput.files = dataTransfer.files;
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to sync file inputs:', err);
+      }
+      
+      // ファイルを処理
+      handleFileUpload(file);
+    }, { once: false });
+  });
+  
+  fileUploadInitialized = true;
+}
+
+function handleFileUpload(file) {
+  if (!file) {
+    setFileInfoDisplay('');
+    return;
+  }
+  
+  resetTrackingSession();
+  setFileInfoDisplay(file.name);
+  warnIfHevcUnsupported(file);
+  // コンテナ解析を非同期で開始。loadedmetadata と競合する場合は Promise で同期
+  detectedCaptureFps   = 0;
+  detectedContainerFps = 0;
+  videoContainerFps    = videoFps;
+  _slowdownPromise = detectSlowdownFromContainer(file).then(({ captureFps, containerFps }) => {
+    detectedCaptureFps   = captureFps;
+    detectedContainerFps = containerFps;
+  });
+  
+  try {
+    const url = URL.createObjectURL(file);
+    
+    // 両方の動画要素に同じ動画を読み込む
+    const videoTop = document.getElementById('video-top');
+    const videoSide = document.getElementById('video-side');
+    
+    const errorHandler = (ev) => {
+      const v = ev.target;
+      const errorMsg = v.error ? 
+        (v.error.code === v.error.MEDIA_ERR_SRC_NOT_SUPPORTED ? 
+          '動画のコーデックがサポートされていません。\n\n' +
+          'ChromebookではHEVC (H.265) エンコードされた動画が正しく再生されない場合があります。\n\n' +
+          '対処方法:\n' +
+          '• 動画をH.264 (AVC) コーデックに変換してください\n' +
+          '• 変換ツール: HandBrake、FFmpeg、オンライン動画変換サービスなど' :
+          '動画の読み込みに失敗しました。別の動画ファイルを試してください。') :
+        '動画の読み込みに失敗しました。別の動画ファイルを試してください。';
+      showInfoDialog('動画読み込みエラー', errorMsg);
+    };
+    
+    // 既存のsrcをクリア（メモリリークを防ぐ）
+    // 注意: revokeObjectURLは動画が読み込まれた後に呼び出す必要がある
+    let oldUrlTop = null;
+    let oldUrlSide = null;
+    if (videoTop && videoTop.src && videoTop.src.startsWith('blob:')) {
+      oldUrlTop = videoTop.src;
+    }
+    if (videoSide && videoSide.src && videoSide.src.startsWith('blob:')) {
+      oldUrlSide = videoSide.src;
+    }
+    
+    // 新しい動画を読み込む
+    if (videoTop) {
+      videoTop.src = url;
+      videoTop.addEventListener('error', errorHandler, { once: true });
+      videoTop.addEventListener('loadeddata', () => {
+        // 動画が読み込まれた後に古いURLを解放
+        if (oldUrlTop && oldUrlTop !== url) {
+          URL.revokeObjectURL(oldUrlTop);
+        }
+      }, { once: true });
+    }
+    if (videoSide) {
+      videoSide.src = url;
+      videoSide.addEventListener('error', errorHandler, { once: true });
+      videoSide.addEventListener('loadeddata', () => {
+        // 動画が読み込まれた後に古いURLを解放
+        if (oldUrlSide && oldUrlSide !== url) {
+          URL.revokeObjectURL(oldUrlSide);
+        }
+      }, { once: true });
+    }
+    
+    // 現在のレイアウトの動画を更新
+    video = document.getElementById(`video-${currentLayout}`);
+    canvas = document.getElementById(`canvas-${currentLayout}`);
+    if (canvas) {
+      ctx = canvas.getContext('2d');
+    }
+    
+    // 動画イベントを再設定
+    setupVideoEvents();
+    if (canvas && ctx) {
+      setupEventListeners();
+    }
+    
+  } catch (error) {
+    console.error('Video loading error:', error);
+    showInfoDialog('エラー', '動画の読み込み中にエラーが発生しました。');
+  }
+}
+
+// トラッキングデータをキャンバスに再描画
+function redrawTrackingData() {
+  if (!canvas || !ctx || !video) return;
+  
+  // キャンバスのサイズを動画の表示サイズに合わせる（adjustCanvasSizeと同じ方法）
+  if (video.readyState >= 2 && video.clientWidth > 0 && video.clientHeight > 0) {
+    if (currentLayout === 'side') {
+      canvas.width = video.clientWidth;
+      canvas.height = video.clientHeight;
+      canvas.style.width = video.clientWidth + 'px';
+      canvas.style.height = video.clientHeight + 'px';
+    } else {
+      canvas.width = video.clientWidth;
+      canvas.height = video.clientHeight;
+    }
+    
+    // 動画フレームを描画
+    if (video.videoWidth > 0 && video.videoHeight > 0) {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    }
+  }
+  
+  // トラッキングデータを描画
+  trackingData.forEach(d => {
+    const color = colorMap[(parseInt(d.id) - 1) % colorMap.length];
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(d.x - 5, d.y);
+    ctx.lineTo(d.x + 5, d.y);
+    ctx.moveTo(d.x, d.y - 5);
+    ctx.lineTo(d.x, d.y + 5);
+    ctx.stroke();
+  });
+}
+
+// イベントリスナーの設定
+function setupEventListeners() {
+  if (!canvas || !ctx) return;
+  
+  // 既存のイベントリスナーを削除（重複を防ぐ）
+  if (canvasEventListeners.mousemove) {
+    canvas.removeEventListener('mousemove', canvasEventListeners.mousemove);
+  }
+  if (canvasEventListeners.contextmenu) {
+    canvas.removeEventListener('contextmenu', canvasEventListeners.contextmenu);
+  }
+  if (canvasEventListeners.click) {
+    canvas.removeEventListener('click', canvasEventListeners.click);
+  }
+  
+  // スケール設定のプレビュー
+  const mousemoveHandler = (e) => {
+    if (trackingMode !== 'scale' || !scaleStart) {
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    // 元のファイルと同じ座標計算方法を使用
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    
+    // 動画フレームとトラッキングデータを再描画
+    if (video && video.readyState >= 2) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      redrawTrackingData();
+    }
+    
+    // 緑線を描画
+    ctx.save();
+    ctx.strokeStyle = '#28a745';
+    ctx.fillStyle = '#28a745';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(scaleStart.x, scaleStart.y);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(scaleStart.x, scaleStart.y, 3, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  };
+  canvasEventListeners.mousemove = mousemoveHandler;
+  canvas.addEventListener('mousemove', mousemoveHandler);
+  
+  const contextmenuHandler = (e)=>{ e.preventDefault(); };
+  canvasEventListeners.contextmenu = contextmenuHandler;
+  canvas.addEventListener('contextmenu', contextmenuHandler);
+  
+  const clickHandler = (e) => { 
+    // イベントの伝播を防ぐ
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.stopImmediatePropagation) {
+      e.stopImmediatePropagation();
+    }
+    
+    const rect = canvas.getBoundingClientRect();
+    // 元のファイルと同じ座標計算方法を使用
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (trackingMode === 'origin') {
+      origin = { x, y };
+      showInfoDialog('原点設定完了', `原点を設定しました: (${Math.round(x)}, ${Math.round(y)})`);
+      trackingMode = 'none';
+      updateButtonStates();
+      // トラッキングデータを再描画
+      redrawTrackingData();
+    } else if (trackingMode === 'scale') {
+      if (!scaleStart) {
+        // 1回目のクリック: 始点を設定
+        scaleStart = { x, y };
+        // 元のファイルと同じ方法: キャンバスをクリアしてから始点のマーカーを描画
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        // 動画フレームとトラッキングデータを再描画
+        redrawTrackingData();
+        // 始点のマーカーを描画
+        ctx.save(); 
+        ctx.fillStyle='#28a745'; 
+        ctx.beginPath(); 
+        ctx.arc(x, y, 3, 0, Math.PI*2); 
+        ctx.fill(); 
+        ctx.restore();
+      } else {
+        // 2回目のクリック: 終点を設定してダイアログを表示
+        scaleEnd = { x, y };
+        const pixelDist = Math.hypot(scaleEnd.x - scaleStart.x, scaleEnd.y - scaleStart.y);
+        showScaleInputDialog(pixelDist);
+      }
+    } else if (e.shiftKey || e.ctrlKey || e.metaKey) {
+      const frame = currentFrame;
+      // 時刻は撮影fps（videoFps）で計算してCSVに記録
+      const time = (Number.isFinite(videoFps) && videoFps > 0) ? (frame / videoFps) : video.currentTime;
+      const id = document.getElementById(`object-select-${currentLayout}`).value || '1';
+      trackingData.push({ id, frame, time, x, y });
+      updateButtonStates();
+
+      const color = colorMap[(parseInt(id) - 1) % colorMap.length];
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x - 5, y);
+      ctx.lineTo(x + 5, y);
+      ctx.moveTo(x, y - 5);
+      ctx.lineTo(x, y + 5);
+      ctx.stroke();
+
+      video.pause();
+
+      let advance = 1;
+      if (e.ctrlKey || e.metaKey) {
+        const customStep = normalizeN(document.getElementById(`custom-step-${currentLayout}`).value);
+        advance = customStep;
+      }
+
+      seekToFrame(currentFrame + advance);
+    }
+  };
+  canvasEventListeners.click = clickHandler;
+  canvas.addEventListener('click', clickHandler);
+}
+
+// ボタン設定
+function setupButtons() {
+  ['top', 'side'].forEach(layout => {
+    const originBtn = document.getElementById(`set-origin-${layout}`);
+    const scaleBtn = document.getElementById(`set-scale-${layout}`);
+    const exportBtn = document.getElementById(`export-csv-${layout}`);
+    const fpsBtn = document.getElementById(`fps-quick-btn-${layout}`);
+    
+    if (originBtn) {
+      originBtn.onclick = () => { 
+        trackingMode = 'origin'; 
+        updateButtonStates();
+      };
+    }
+    if (scaleBtn) {
+      scaleBtn.onclick = () => { 
+        // スケール設定を開始する際に、前回の状態をリセット
+        scaleStart = null;
+        scaleEnd = null;
+        trackingMode = 'scale'; 
+        updateButtonStates();
+        // キャンバスをクリアして再描画
+        if (ctx && canvas) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (video && video.readyState >= 2) {
+            redrawTrackingData();
+          }
+        }
+      };
+    }
+    if (exportBtn) {
+      exportBtn.onclick = exportCSV;
+    }
+    if (fpsBtn) {
+      fpsBtn.onclick = () => {
+        let est = Number.isFinite(videoFps) && videoFps>0 ? videoFps : 30;
+        showFpsPrompt(est);
+      };
+    }
+  });
+}
+
+function updateButtonStates() {
+  ['top', 'side'].forEach(layout => {
+    const originBtn = document.getElementById(`set-origin-${layout}`);
+    const scaleBtn = document.getElementById(`set-scale-${layout}`);
+    if (!originBtn || !scaleBtn) return;
+
+    originBtn.classList.remove('active');
+    scaleBtn.classList.remove('active');
+
+    if (trackingMode === 'origin') {
+      originBtn.classList.add('active');
+    } else if (trackingMode === 'scale') {
+      scaleBtn.classList.add('active');
+    }
+
+    // 取消ボタン: 現在選択中の物体の記録点があるときだけ有効
+    const undoBtn = document.getElementById(`undo-${layout}`);
+    if (undoBtn) {
+      const currentId = document.getElementById(`object-select-${layout}`)?.value || '1';
+      const hasPoint = trackingData.some(d => d.id === currentId);
+      undoBtn.disabled = !hasPoint;
+    }
+  });
+}
+
+function undoLastPoint() {
+  const currentId = document.getElementById(`object-select-${currentLayout}`)?.value || '1';
+  for (let i = trackingData.length - 1; i >= 0; i--) {
+    if (trackingData[i].id === currentId) {
+      const removedFrame = trackingData[i].frame;
+      trackingData.splice(i, 1);
+      // そのフレームへ戻る（seekToFrameがdrawFrameを呼ぶので再描画される）
+      seekToFrame(removedFrame);
+      updateButtonStates();
+      return;
+    }
+  }
+}
+
+function exportCSV() {
+  const dec = 3;
+  const data = Array.from(trackingData || []);
+  data.sort((a,b) => (a.frame - b.frame) || (a.id - b.id) || (a.time - b.time));
+  const ids = [...new Set(data.map(d => d.id))].sort((a,b)=>a-b);
+  const frames = [...new Set(data.map(d => d.frame))].sort((a,b)=>a-b);
+
+  const header = ['t / s', ...ids.flatMap(id => [`x${id} / cm`, `y${id} / cm`])];
+  const rows = [header];
+
+  const key = (f,id) => f + '|' + id;
+  const idx = new Map();
+  for (const d of data) idx.set(key(d.frame, d.id), d);
+
+  for (const f of frames) {
+    let any = null;
+    for (const id of ids) { const d = idx.get(key(f,id)); if (d) { any = d; break; } }
+    const t = (Number.isFinite(videoFps) && videoFps>0 ? (f / videoFps) : (any && isFinite(any.time) ? any.time : 0)).toFixed(3);
+    const row = [t];
+    for (const id of ids) {
+      const d = idx.get(key(f,id));
+      if (d) {
+        const x = (((d.x - origin.x) * scale)).toFixed(dec);
+        const y = (((origin.y - d.y) * scale)).toFixed(dec);
+        row.push(x, y);
+      } else {
+        row.push('', '');
+      }
+    }
+    rows.push(row);
+  }
+
+  const tsv = rows.map(r => r.join('\t')).join('\r\n');
+  const csv = rows.map(r => r.join(',')).join('\r\n');
+
+  let overlay = document.getElementById('csv-preview-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'csv-preview-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:9998;display:flex;align-items:center;justify-content:center;';
+    document.body.appendChild(overlay);
+  }
+  let panel = document.getElementById('csv-preview-panel');
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.id = 'csv-preview-panel';
+    panel.style.cssText = 'background:#fff;min-width:540px;max-width:80vw;max-height:80vh;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);padding:16px;overflow:auto;z-index:9999;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;';
+    overlay.appendChild(panel);
+  } else {
+    panel.innerHTML = '';
+    overlay.style.display = 'flex';
+  }
+
+  const headerEl = document.createElement('div');
+  headerEl.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-family:system-ui,Segoe UI,Arial;';
+  headerEl.innerHTML = '<div style="font-weight:600">データ</div>';
+  const actions = document.createElement('div');
+
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = 'コピー（TSV）';
+  copyBtn.style.cssText = 'margin-right:8px;padding:6px 10px;border-radius:8px;border:1px solid #ddd;background:#f6f6f6;cursor:pointer;';
+  actions.appendChild(copyBtn);
+
+  const saveBtn = document.createElement('button');
+  saveBtn.textContent = 'CSV保存';
+  saveBtn.style.cssText = 'margin-right:8px;padding:6px 10px;border-radius:8px;border:1px solid #ddd;background:#f6f6f6;cursor:pointer;';
+  actions.appendChild(saveBtn);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.textContent = '閉じる';
+  closeBtn.style.cssText = 'padding:6px 10px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer;';
+  actions.appendChild(closeBtn);
+
+  headerEl.appendChild(actions);
+  panel.appendChild(headerEl);
+
+  const tableCtn = document.createElement('div');
+  tableCtn.style.cssText = 'max-height:60vh;overflow:auto;border:1px solid #eee;border-radius:8px;';
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  let html = '<table style="border-collapse:collapse;width:100%"><tbody>';
+  rows.forEach((r,i) => {
+    html += '<tr>' + r.map(c => `<td style="border-bottom:1px solid #f0f0f0;padding:6px 8px;${i===0?'font-weight:600;background:#fafafa;':''}">${esc(c)}</td>`).join('') + '</tr>';
+  });
+  html += '</tbody></table>';
+  tableCtn.innerHTML = html;
+  panel.appendChild(tableCtn);
+
+  copyBtn.onclick = async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(tsv);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = tsv; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+        ta.focus(); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      copyBtn.textContent = 'コピーしました';
+      setTimeout(()=> copyBtn.textContent = 'コピー（TSV）', 1200);
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = tsv; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta);
+      ta.focus(); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      copyBtn.textContent = 'コピーしました';
+      setTimeout(()=> copyBtn.textContent = 'コピー（TSV）', 1200);
+    }
+  };
+
+  saveBtn.onclick = () => {
+    const bom = new Uint8Array([0xEF,0xBB,0xBF]);
+    const blob = new Blob([bom, csv], {type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const dt = new Date();
+    const y = dt.getFullYear(); const m = String(dt.getMonth()+1).padStart(2,'0'); const d = String(dt.getDate()).padStart(2,'0');
+    a.download = `tracking_${y}${m}${d}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  closeBtn.onclick = () => { overlay.style.display = 'none'; };
+  overlay.style.display = 'flex';
+}
+
+// フレーム制御ボタン（重複を防ぐ）
+let frameControlsInitialized = false;
+let frameControlListeners = {};
+
+function setupFrameControls() {
+  if (frameControlsInitialized) {
+    // 既に初期化済みの場合は、リスナーを削除して再設定
+    ['top', 'side'].forEach(layout => {
+      const slider = document.getElementById(`frame-slider-${layout}`);
+      if (slider && frameControlListeners[`slider-${layout}`]) {
+        slider.removeEventListener('input', frameControlListeners[`slider-${layout}`]);
+      }
+      
+      const map = [
+        ['back10', -10], ['back8', -8], ['back5', -5], ['back1', -1],
+        ['forward1', 1], ['forward5', 5], ['forward8', 8], ['forward10', 10],
+      ];
+      for (const [suffix, delta] of map) {
+        const el = document.getElementById(`${suffix}-${layout}`);
+        if (el && frameControlListeners[`${suffix}-${layout}`]) {
+          el.removeEventListener('click', frameControlListeners[`${suffix}-${layout}`]);
+        }
+      }
+    });
+  }
+  
+  ['top', 'side'].forEach(layout => {
+    const slider = document.getElementById(`frame-slider-${layout}`);
+    if (slider) {
+      const sliderHandler = (e) => {
+        const val = parseFloat(e.target.value);
+        const duration = video.duration || 1;
+        const targetTime = (val / 1000) * duration;
+        const cFps = (Number.isFinite(videoContainerFps) && videoContainerFps > 0) ? videoContainerFps : 30;
+        const targetFrame = Math.floor(targetTime * cFps);
+        seekToFrame(targetFrame);
+        updateFrameDisplay();
+      };
+      frameControlListeners[`slider-${layout}`] = sliderHandler;
+      slider.addEventListener('input', sliderHandler);
+    }
+    
+    const map = [
+      ['back10', -10], ['back8', -8], ['back5', -5], ['back1', -1],
+      ['forward1', 1], ['forward5', 5], ['forward8', 8], ['forward10', 10],
+    ];
+    for (const [suffix, delta] of map) {
+      const el = document.getElementById(`${suffix}-${layout}`);
+      if (!el) continue;
+      const clickHandler = () => {
+        seekToFrame(currentFrame + delta);
+      };
+      frameControlListeners[`${suffix}-${layout}`] = clickHandler;
+      el.addEventListener('click', clickHandler);
+    }
+    
+    const backBtn = document.getElementById(`custom-back-${layout}`);
+    const forwardBtn = document.getElementById(`custom-forward-${layout}`);
+    const stepInput = document.getElementById(`custom-step-${layout}`);
+    if (backBtn && forwardBtn && stepInput) {
+      // onclickは上書きされるので重複の心配はない
+      backBtn.onclick = () => { const step = normalizeN(stepInput.value); seekToFrame(currentFrame - step); };
+      forwardBtn.onclick = () => { const step = normalizeN(stepInput.value); seekToFrame(currentFrame + step); };
+    }
+
+    const undoBtn = document.getElementById(`undo-${layout}`);
+    if (undoBtn) {
+      undoBtn.onclick = () => undoLastPoint();
+      undoBtn.disabled = true; // 初期状態は無効
+    }
+
+    // 物体番号が変わったときに取消ボタンの有効/無効を更新
+    const objSelect = document.getElementById(`object-select-${layout}`);
+    if (objSelect) {
+      objSelect.addEventListener('input', () => updateButtonStates());
+    }
+  });
+  
+  frameControlsInitialized = true;
+}
+
+// 動画イベント
+let videoEventListeners = {};
+
+function setupVideoEvents() {
+  // 既存のイベントリスナーを削除
+  ['top', 'side'].forEach(layout => {
+    const v = document.getElementById(`video-${layout}`);
+    if (v && videoEventListeners[layout]) {
+      const listeners = videoEventListeners[layout];
+      if (listeners.loadedmetadata) v.removeEventListener('loadedmetadata', listeners.loadedmetadata);
+      if (listeners.loadeddata) v.removeEventListener('loadeddata', listeners.loadeddata);
+      if (listeners.timeupdate) v.removeEventListener('timeupdate', listeners.timeupdate);
+      if (listeners.seeked) v.removeEventListener('seeked', listeners.seeked);
+      if (listeners.play) v.removeEventListener('play', listeners.play);
+      if (listeners.error) v.removeEventListener('error', listeners.error);
+    }
+  });
+  
+  // 両方の動画要素にイベントリスナーを設定
+  ['top', 'side'].forEach(layout => {
+    const v = document.getElementById(`video-${layout}`);
+    if (!v) return;
+    
+    const listeners = {};
+    
+    listeners.loadedmetadata = async () => {
+      if (layout !== currentLayout) return; // 現在のレイアウトの動画のみ処理
+      currentFrame = 0;
+      updateFrameDisplay();
+
+      // コンテナ解析が完了していない場合は最大 800ms 待つ
+      console.log('[loadedmetadata] before wait: detectedCaptureFps=', detectedCaptureFps, '_slowdownPromise=', _slowdownPromise);
+      if (_slowdownPromise) {
+        try { await Promise.race([_slowdownPromise, new Promise(r => setTimeout(r, 800))]); }
+        catch (_) {}
+      }
+      console.log('[loadedmetadata] after wait: detectedCaptureFps=', detectedCaptureFps, 'detectedContainerFps=', detectedContainerFps);
+
+      if (v.videoWidth === 0 || v.videoHeight === 0) {
+        showInfoDialog(
+          '動画コーデックエラー',
+          'この動画は再生できない可能性があります。\n\n' +
+          'Chromebookでは、HEVC (H.265) エンコードされた動画が正しく再生されない場合があります。\n\n' +
+          '対処方法:\n' +
+          '• 動画をH.264 (AVC) コーデックに変換してください\n' +
+          '• 変換ツール: HandBrake、FFmpeg、オンライン動画変換サービスなど\n' +
+          '• 出力設定: H.264 (AVC) コーデックを選択してください'
+        );
+        return;
+      }
+      
+      // コンテナ解析成功: stts から実際の撮影fps を使う
+      // 未検出の場合のみ localStorage のキャッシュを使う
+      let __estFps = 30;
+      if (detectedCaptureFps > 0) {
+        __estFps = detectedCaptureFps;
+        console.log('[loadedmetadata] using detectedCaptureFps=', __estFps);
+      } else {
+        try {
+          const saved = parseFloat(localStorage.getItem('tracking_video_fps'));
+          if (Number.isFinite(saved) && saved > 0) __estFps = saved;
+        } catch(e) {}
+        console.log('[loadedmetadata] detection failed, using __estFps=', __estFps);
+      }
+      showFpsPrompt(__estFps);
+      
+      ['top', 'side'].forEach(l => {
+        const slider = document.getElementById(`frame-slider-${l}`);
+        if (slider) slider.max = 1000;
+      });
+      
+      adjustCanvasSize();
+      
+      // 動画フレームをキャンバスに描画
+      setTimeout(() => {
+        if (ctx && canvas && v.readyState >= 2) {
+          redrawTrackingData();
+        }
+      }, 100);
+    };
+    v.addEventListener('loadedmetadata', listeners.loadedmetadata);
+    
+    listeners.loadeddata = () => {
+      if (layout !== currentLayout) return;
+      // 動画フレームをキャンバスに描画
+      setTimeout(() => {
+        if (v.videoWidth > 0 && v.videoHeight > 0 && ctx && canvas && v.readyState >= 2) {
+          redrawTrackingData();
+        }
+      }, 500);
+    };
+    v.addEventListener('loadeddata', listeners.loadeddata);
+    
+    listeners.timeupdate = () => {
+      if (layout !== currentLayout) return;
+      const duration = v.duration || 1;
+      ['top', 'side'].forEach(l => {
+        const slider = document.getElementById(`frame-slider-${l}`);
+        if (slider) {
+          slider.value = Math.floor((v.currentTime / duration) * 1000);
+        }
+      });
+      if (Number.isFinite(videoContainerFps) && videoContainerFps > 0) {
+        currentFrame = Math.floor(v.currentTime * videoContainerFps);
+        updateFrameDisplay();
+      }
+      // 再生停止時にも動画フレームを描画
+      if (v.paused && ctx && canvas && v.readyState >= 2) {
+        redrawTrackingData();
+      }
+    };
+    v.addEventListener('timeupdate', listeners.timeupdate);
+    
+    listeners.seeked = () => { 
+      try { 
+        if (layout !== currentLayout) return;
+        // 動画フレームをキャンバスに描画
+        if (ctx && canvas && v.readyState >= 2) {
+          redrawTrackingData();
+        }
+      } catch(e){ 
+        console.warn('Seeked event error:', e);
+      } 
+    };
+    v.addEventListener('seeked', listeners.seeked);
+    
+    listeners.play = () => {
+      if (layout !== currentLayout) return;
+      function step() {
+        if (v.paused || v.ended) return;
+        if (ctx && canvas && layout === currentLayout && v.readyState >= 2) {
+          // 動画フレームを描画
+          ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+          // トラッキングデータを描画
+          trackingData.forEach(d => {
+            const color = colorMap[(parseInt(d.id) - 1) % colorMap.length];
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(d.x - 5, d.y);
+            ctx.lineTo(d.x + 5, d.y);
+            ctx.moveTo(d.x, d.y - 5);
+            ctx.lineTo(d.x, d.y + 5);
+            ctx.stroke();
+          });
+        }
+        requestAnimationFrame(step);
+      }
+      step();
+    };
+    v.addEventListener('play', listeners.play);
+    
+    videoEventListeners[layout] = listeners;
+  });
+}
+
+
+function adjustCanvasSize() {
+  if (!video || !canvas) return;
+  
+  // 元のファイルと同じ方法: video.clientWidthとclientHeightを使用
+  // CSSでwidth: 100%; height: auto;が設定されているので、縦横比が保たれた表示サイズが取得できる
+  if (currentLayout === 'side') {
+    // サイドメニューレイアウト: キャンバスのサイズを動画の表示サイズに合わせる
+    if (video.clientWidth > 0 && video.clientHeight > 0) {
+      canvas.width = video.clientWidth;
+      canvas.height = video.clientHeight;
+      canvas.style.width = video.clientWidth + 'px';
+      canvas.style.height = video.clientHeight + 'px';
+    }
+  } else {
+    // トップメニューレイアウト: キャンバスのサイズを動画の表示サイズに合わせる
+    if (video.clientWidth > 0 && video.clientHeight > 0) {
+      canvas.width = video.clientWidth;
+      canvas.height = video.clientHeight;
+    }
+  }
+  
+  // 動画フレームをキャンバスに描画
+  if (video.readyState >= 2) {
+    redrawTrackingData();
+  }
+}
+
+window.addEventListener('resize', adjustCanvasSize);
+
+async function seekToFrame(target) {
+  try {
+    // シーク用fps（コンテナfps）
+    const cFps = (Number.isFinite(videoContainerFps) && videoContainerFps > 0)
+      ? videoContainerFps : 30;
+    let f = Math.max(0, Math.round(target || 0));
+
+    const videoTop = document.getElementById('video-top');
+    const videoSide = document.getElementById('video-side');
+    const duration = (video && Number.isFinite(video.duration) && video.duration > 0) ? video.duration :
+                     (videoTop && Number.isFinite(videoTop.duration) && videoTop.duration > 0) ? videoTop.duration :
+                     (videoSide && Number.isFinite(videoSide.duration) && videoSide.duration > 0) ? videoSide.duration : 0;
+
+    if (duration > 0) {
+      // maxF はコンテナfpsで計算
+      const maxF = Math.max(0, Math.floor(duration * cFps) - 1);
+      if (f > maxF) f = maxF;
+    }
+    currentFrame = f;
+
+    const myToken = ++_seekToken;
+
+    // フレーム中央時刻にシーク（境界ぴったりを避けることで駒落ちを防ぐ）
+    const dt = 1 / cFps;
+    const targetTime = Math.min((f + 0.5) * dt, duration > 0 ? duration - 1e-6 : Infinity);
+
+    [videoTop, videoSide].forEach(v => {
+      if (v && v.src) {
+        v.pause();
+        v.currentTime = targetTime;
+      }
+    });
+
+    // seeked イベントを待つ（非同期・タイムアウト付き）
+    if (video && video.src) {
+      await new Promise(resolve => {
+        const onSeeked = () => { clearTimeout(timer); resolve(); };
+        const timer = setTimeout(resolve, 700);
+        video.addEventListener('seeked', onSeeked, { once: true });
+      });
+    }
+    if (myToken !== _seekToken) return; // 後続のシークに追い越された
+
+    // requestVideoFrameCallback でフレーム着地を検証・補正
+    if (video && typeof video.requestVideoFrameCallback === 'function' && video.readyState >= 2) {
+      const meta = await new Promise(resolve => {
+        const t = setTimeout(() => resolve(null), 400);
+        try { video.requestVideoFrameCallback((_n, m) => { clearTimeout(t); resolve(m); }); }
+        catch (_) { clearTimeout(t); resolve(null); }
+      });
+      if (myToken !== _seekToken) return;
+
+      if (meta && Number.isFinite(meta.mediaTime)) {
+        const mt = meta.mediaTime;
+        // 期待フレーム区間 [f*dt, (f+1)*dt) の外に着地していたらナッジ
+        const frameLo = f * dt;
+        const frameHi = (f + 1) * dt;
+        if (mt < frameLo - dt * 0.1 || mt >= frameHi + dt * 0.1) {
+          // 着地が遅れていれば少し戻し、早ければ少し進める
+          const nudgeDir = (mt < frameLo) ? 1 : -1;
+          const nudgeTime = Math.max(0, Math.min(targetTime + nudgeDir * dt * 0.5,
+                                                 duration > 0 ? duration - 1e-6 : Infinity));
+          if (video.src) video.currentTime = nudgeTime;
+          await new Promise(resolve => {
+            const t = setTimeout(resolve, 400);
+            video.addEventListener('seeked', () => { clearTimeout(t); resolve(); }, { once: true });
+          });
+        }
+      }
+    }
+    if (myToken !== _seekToken) return;
+
+    // スライダーを更新
+    ['top', 'side'].forEach(layout => {
+      const slider = document.getElementById(`frame-slider-${layout}`);
+      if (slider && duration > 0) {
+        slider.value = Math.floor((targetTime / duration) * 1000);
+      }
+    });
+
+    updateFrameDisplay();
+  } catch (e) { console.error(e); }
+}
+
+function showInfoDialog(title, message) {
+  try {
+    let ov = document.getElementById('info-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'info-overlay';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:10002;display:flex;align-items:center;justify-content:center;';
+      document.body.appendChild(ov);
+    } else {
+      ov.style.display = 'flex';
+    }
+    
+    let panel = document.getElementById('info-panel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'info-panel';
+      panel.style.cssText = 'background:#fff;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);min-width:300px;max-width:90vw;padding:20px;font:14px/1.5 system-ui,Segoe UI,Arial;';
+      ov.appendChild(panel);
+    } else {
+      panel.innerHTML = '';
+    }
+    
+    const titleEl = document.createElement('div');
+    titleEl.style.cssText = 'font-weight:700;margin-bottom:12px;font-size:16px;color:#333;';
+    titleEl.textContent = title;
+    panel.appendChild(titleEl);
+    
+    const messageEl = document.createElement('div');
+    messageEl.style.cssText = 'color:#444;margin-bottom:20px;line-height:1.6;white-space:pre-line;';
+    messageEl.textContent = message;
+    panel.appendChild(messageEl);
+    
+    const okBtn = document.createElement('button');
+    okBtn.textContent = 'OK';
+    okBtn.style.cssText = 'width:100%;padding:10px 16px;border-radius:8px;border:1px solid #007bff;background:#007bff;color:#fff;cursor:pointer;font-size:14px;font-weight:600;';
+    
+    okBtn.onclick = () => {
+      ov.style.display = 'none';
+    };
+    
+    panel.appendChild(okBtn);
+    
+    if (title.includes('完了') || title.includes('設定')) {
+      setTimeout(() => {
+        if (ov.style.display !== 'none') {
+          ov.style.display = 'none';
+        }
+      }, 3000);
+    }
+    
+  } catch (e) {
+    console.error('Info dialog error:', e);
+    alert(message);
+  }
+}
+
+function showScaleInputDialog(pixelDist) {
+  try {
+    let ov = document.getElementById('scale-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'scale-overlay';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:10001;display:flex;align-items:center;justify-content:center;';
+      document.body.appendChild(ov);
+    } else {
+      ov.style.display = 'flex';
+    }
+    
+    let panel = document.getElementById('scale-panel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'scale-panel';
+      panel.style.cssText = 'background:#fff;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);min-width:400px;max-width:90vw;padding:20px;font:14px/1.5 system-ui,Segoe UI,Arial;';
+      ov.appendChild(panel);
+    } else {
+      panel.innerHTML = '';
+    }
+    
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:700;margin-bottom:12px;font-size:16px;';
+    title.textContent = 'スケール設定';
+    panel.appendChild(title);
+    
+    const desc = document.createElement('div');
+    desc.style.cssText = 'color:#444;margin-bottom:16px;';
+    desc.innerHTML = `選択した2点間の距離は <strong>${pixelDist.toFixed(1)}px</strong> です。<br>この距離は何cmですか？`;
+    panel.appendChild(desc);
+    
+    const inputRow = document.createElement('div');
+    inputRow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:20px;';
+    const label = document.createElement('label');
+    label.textContent = '距離:';
+    label.style.cssText = 'font-weight:600;';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0.1';
+    input.step = '0.1';
+    input.placeholder = '例: 10.5';
+    input.style.cssText = 'width:120px;padding:8px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;';
+    input.focus();
+    inputRow.appendChild(label);
+    inputRow.appendChild(input);
+    panel.appendChild(inputRow);
+    
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;justify-content:flex-end;gap:12px;';
+    
+    const cancelBtn = document.createElement('button');
+    cancelBtn.textContent = 'キャンセル';
+    cancelBtn.style.cssText = 'padding:8px 16px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:14px;';
+    
+    const okBtn = document.createElement('button');
+    okBtn.textContent = '設定';
+    okBtn.style.cssText = 'padding:8px 16px;border-radius:8px;border:1px solid #007bff;background:#007bff;color:#fff;cursor:pointer;font-size:14px;';
+    
+    actions.appendChild(cancelBtn);
+    actions.appendChild(okBtn);
+    panel.appendChild(actions);
+    
+    cancelBtn.onclick = () => {
+      scaleStart = null;
+      scaleEnd = null;
+      trackingMode = 'none';
+      updateButtonStates();
+      ov.style.display = 'none';
+      // 動画フレームとトラッキングデータを再描画
+      if (video && video.readyState >= 2) {
+        redrawTrackingData();
+      }
+    };
+    
+    okBtn.onclick = () => {
+      const realDist = parseFloat(input.value);
+      if (realDist && !isNaN(realDist) && realDist > 0) {
+        scale = realDist / pixelDist;
+        scaleStart = null;
+        scaleEnd = null;
+        trackingMode = 'none';
+        updateButtonStates();
+        ov.style.display = 'none';
+        // 動画フレームとトラッキングデータを再描画
+        if (video && video.readyState >= 2) {
+          redrawTrackingData();
+        }
+        showInfoDialog('スケール設定完了', `スケール設定完了: 1px = ${scale.toFixed(3)}cm`);
+      } else {
+        showInfoDialog('入力エラー', '有効な数値を入力してください。');
+        input.focus();
+      }
+    };
+    
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        okBtn.click();
+      }
+    });
+    
+  } catch (e) {
+    console.error('Scale input dialog error:', e);
+    const realDist = prompt('この距離は何cmですか？');
+    if (realDist && !isNaN(realDist)) {
+      scale = parseFloat(realDist) / pixelDist;
+      scaleStart = null;
+      scaleEnd = null;
+      trackingMode = 'none';
+      updateButtonStates();
+      // 動画フレームとトラッキングデータを再描画
+      if (video && video.readyState >= 2) {
+        redrawTrackingData();
+      }
+      showInfoDialog('スケール設定完了', `スケール設定完了: 1px = ${scale.toFixed(3)}cm`);
+    } else {
+      scaleStart = null;
+      scaleEnd = null;
+      trackingMode = 'none';
+      updateButtonStates();
+      // 動画フレームとトラッキングデータを再描画
+      if (video && video.readyState >= 2) {
+        redrawTrackingData();
+      }
+    }
+  }
+}
+
+function showFpsPrompt(estimated){
+  try{
+    let ov = document.getElementById('fps-overlay');
+    if(!ov){
+      ov = document.createElement('div');
+      ov.id = 'fps-overlay';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:10000;display:flex;align-items:center;justify-content:center;';
+      document.body.appendChild(ov);
+    } else {
+      ov.style.display = 'flex';
+    }
+    let panel = document.getElementById('fps-panel');
+    if(!panel){
+      panel = document.createElement('div');
+      panel.id = 'fps-panel';
+      panel.style.cssText = 'background:#fff;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.25);min-width:420px;max-width:90vw;padding:16px 16px 12px;font:14px/1.5 system-ui,Segoe UI,Arial;';
+      ov.appendChild(panel);
+    } else {
+      panel.innerHTML = '';
+    }
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:700;margin-bottom:8px;';
+    title.textContent = 'FPS（フレームレート）の確認';
+    panel.appendChild(title);
+    const desc = document.createElement('div');
+    desc.style.cssText = 'color:#444;font-size:13px;margin-bottom:10px;';
+    desc.innerHTML = '映像の <b>fps</b> を入力・確認してください。<br>推定値を入れてあります。必要に応じて修正してください。';
+    panel.appendChild(desc);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:12px;';
+    const label = document.createElement('label');
+    label.textContent = 'fps:';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0.1';
+    input.step = '0.001';
+    input.style.cssText = 'width:120px;padding:6px 8px;border:1px solid #ddd;border-radius:8px;';
+    const initial = (Number.isFinite(videoFps) && videoFps>0) ? videoFps : (estimated||30);
+    input.value = String(initial);
+    row.appendChild(label);
+    row.appendChild(input);
+    panel.appendChild(row);
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;';
+    const ok = document.createElement('button');
+    ok.textContent = 'OK';
+    ok.style.cssText = 'padding:6px 12px;border-radius:8px;border:1px solid #ddd;background:#f6f6f6;cursor:pointer;';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'キャンセル';
+    cancel.style.cssText = 'padding:6px 12px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer;';
+    actions.appendChild(cancel);
+    actions.appendChild(ok);
+    panel.appendChild(actions);
+
+    cancel.onclick = () => { ov.style.display='none'; };
+    ok.onclick = () => {
+      let val = parseFloat(input.value);
+      if(!Number.isFinite(val) || val<=0) val = estimated||30;
+      videoFps = val;  // 撮影fps（CSV時刻用）
+
+      // コンテナfps（シーク用）の決定:
+      //   検出成功: ファイルから読んだ containerFps を常に使う
+      //             （ユーザーが何 fps を入力しても、シーク基準はファイルが真実）
+      //   未検出:   ユーザー入力をそのまま使う（従来動作）
+      if (detectedContainerFps > 0) {
+        videoContainerFps = detectedContainerFps;
+      } else {
+        videoContainerFps = val;
+      }
+      console.log('[showFpsPrompt] videoFps=', videoFps, 'videoContainerFps=', videoContainerFps);
+      try {
+        localStorage.setItem('tracking_video_fps', String(videoFps));
+      } catch(e) {
+        console.warn('Failed to save FPS to localStorage:', e);
+      }
+      if (Number.isFinite(videoContainerFps) && videoContainerFps > 0) {
+        currentFrame = Math.floor(video.currentTime * videoContainerFps);
+      }
+      appendFpsToFileInfo();
+      ov.style.display='none';
+    };
+  }catch(e){ console.error(e); }
+}
+
+function normalizeN(v){
+  try{
+    return parseInt(String(v).replace(/[\u3000\s]/g,'').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0)-0xFF10+0x30)), 10) || 1;
+  }catch(e){ 
+    console.warn('Number normalization failed:', e);
+    return 1; 
+  }
+}
+
+// 初期化
+document.addEventListener('DOMContentLoaded', () => {
+  // レイアウト切り替えボタンの初期化
+  initializeLayoutToggle();
+  
+  // ファイル選択の設定（switchLayoutの前に実行）
+  setupFileUpload();
+  
+  // ボタンの設定
+  setupButtons();
+  
+  // フレーム制御の設定
+  setupFrameControls();
+  
+  // 初期レイアウトを読み込み
+  try {
+    const saved = localStorage.getItem('tracking_layout');
+    if (saved === 'top' || saved === 'side') {
+      switchLayout(saved);
+    } else {
+      switchLayout('side');
+    }
+  } catch (e) {
+    console.warn('Failed to load layout from localStorage:', e);
+    switchLayout('side');
+  }
+  
+  // 動画イベントの設定
+  setupVideoEvents();
+  
+  // キャンバスのイベントリスナーを設定
+  if (video && canvas) {
+    setupEventListeners();
+  }
+});
+
+// Prevent browser zoom
+(function preventZoomGuard(){
+  try {
+    window.addEventListener('wheel', (ev)=>{
+      if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); }
+    }, { passive: false });
+    window.addEventListener('keydown', (ev)=>{
+      if ((ev.ctrlKey || ev.metaKey) && (ev.key === '+' || ev.key === '=' || ev.key === '-' )) {
+        ev.preventDefault();
+      }
+      if ((ev.ctrlKey || ev.metaKey) && ev.key === 'z' && !ev.shiftKey) {
+        ev.preventDefault();
+        undoLastPoint();
+      }
+    });
+  } catch(e) {
+    console.warn('Prevent zoom guard initialization failed:', e);
+  }
+})();
+
+// Block dblclick fullscreen/zoom
+(function(){
+  const block = (e)=>{
+    const cont = document.querySelector('.video-container');
+    const within = cont && cont.contains(e.target);
+    if (within) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); return false; }
+  };
+  document.addEventListener('dblclick', block, {capture:true});
+})();
+
+// Block modifier key gestures
+function __blockModifierDown(e){
+  if (e && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
+}
+try {
+  document.addEventListener('pointerdown', __blockModifierDown, {capture:true});
+  document.addEventListener('mousedown', __blockModifierDown, {capture:true});
+  document.addEventListener('touchstart', __blockModifierDown, {capture:true});
+} catch(e) {
+  console.warn('Modifier key blocking initialization failed:', e);
+}
+  </script>
+  <div id="copyright-notice" style="position:fixed; bottom:10px; right:10px; font-size:0.75em; color:#333; z-index:99999; background:#ffffff; padding:6px 12px; border-radius:4px; box-shadow:0 2px 10px rgba(0,0,0,0.2); border:1px solid #ddd; pointer-events:none; white-space:nowrap; font-family:sans-serif;">© 2025 一般社団法人 国際物理オリンピック2023記念協会 | Author: ODA Tomohiro | <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" style="color:#0066cc; text-decoration:underline; pointer-events:auto;">CC BY-NC 4.0</a></div>
+</body>
+</html>
